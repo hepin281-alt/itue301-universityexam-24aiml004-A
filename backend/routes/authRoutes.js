@@ -2,6 +2,8 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const authGuard = require('../middleware/authGuard');
+const authorize = require('../middleware/authorize');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -82,6 +84,23 @@ router.post(
         phone: user.phone,
         role: user.role,
       },
+    });
+  })
+);
+
+// GET /api/v1/auth/users (Admin only)
+router.get(
+  '/users',
+  authGuard,
+  authorize('admin'),
+  asyncHandler(async (req, res) => {
+    const users = await User.find()
+      .select('name email phone role createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.status(200).json({
+      success: true,
+      users,
     });
   })
 );

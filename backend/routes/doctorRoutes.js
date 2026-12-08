@@ -32,11 +32,33 @@ router.get(
   })
 );
 
+// POST /api/v1/doctors (Admin)
+router.post(
+  '/',
+  authGuard,
+  authorize('admin'),
+  asyncHandler(async (req, res) => {
+    const { name, specialization, consultationFee, isAvailable } = req.body || {};
+    const doctor = await Doctor.create({
+      name,
+      specialization,
+      consultationFee,
+      isAvailable: typeof isAvailable === 'boolean' ? isAvailable : true,
+    });
+    cache.del(DOCTORS_CACHE_KEY);
+
+    return res.status(201).json({
+      success: true,
+      doctor,
+    });
+  })
+);
+
 // PATCH /api/v1/doctors/:id
 router.patch(
   '/:id',
   authGuard,
-  authorize('doctor'),
+  authorize('doctor', 'admin'),
   asyncHandler(async (req, res) => {
     const doctor = await Doctor.findById(req.params.id);
     if (!doctor) {

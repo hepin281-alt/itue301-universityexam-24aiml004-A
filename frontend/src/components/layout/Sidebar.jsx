@@ -27,6 +27,9 @@ export function Sidebar({ isOpen, onClose }) {
         ...(role === 'doctor'
           ? [{ to: '/doctor', label: 'Doctor Console', icon: Stethoscope }]
           : []),
+        ...(role === 'admin'
+          ? [{ to: '/admin', label: 'Admin Console', icon: ShieldCheck }]
+          : []),
       ]
     : [{ to: '/', label: 'Sign In / Register', icon: LogIn }];
 

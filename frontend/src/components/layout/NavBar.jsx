@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Stethoscope,
   LayoutDashboard,
+  ShieldCheck,
   LogOut,
 } from 'lucide-react';
 import MediSlotLogo from '../brand/MediSlotLogo';
@@ -32,6 +33,9 @@ export function NavBar({ sidebarOpen, onToggleSidebar }) {
           : []),
         ...(role === 'doctor'
           ? [{ to: '/doctor', label: 'Doctor Panel', icon: Stethoscope }]
+          : []),
+        ...(role === 'admin'
+          ? [{ to: '/admin', label: 'Admin Panel', icon: ShieldCheck }]
           : []),
       ]
     : [];
@@ -86,7 +90,7 @@ export function NavBar({ sidebarOpen, onToggleSidebar }) {
             </nav>
 
             <div className="navbar-actions">
-              <Badge variant={role === 'doctor' ? 'purple' : 'teal'}>
+              <Badge variant={role === 'doctor' || role === 'admin' ? 'purple' : 'teal'}>
                 {user?.name || role}
               </Badge>
               <Button

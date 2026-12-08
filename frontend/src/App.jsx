@@ -8,9 +8,11 @@ import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DoctorRouteGuard from './components/auth/DoctorRouteGuard';
+import AdminRouteGuard from './components/auth/AdminRouteGuard';
 import { Card, LoadingSpinner } from './components/ui';
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 
 function DoctorSuspenseFallback() {
   return (
@@ -62,6 +64,18 @@ export function App() {
                       <DoctorPanel />
                     </Suspense>
                   </DoctorRouteGuard>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AdminRouteGuard>
+                    <Suspense fallback={<DoctorSuspenseFallback />}>
+                      <AdminPanel />
+                    </Suspense>
+                  </AdminRouteGuard>
                 </ProtectedRoute>
               }
             />

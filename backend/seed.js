@@ -74,7 +74,20 @@ async function seed() {
     { upsert: true, new: true, runValidators: true }
   );
 
-  console.log('Seeded 4 doctors (1 unavailable), 1 doctor user, and 1 patient user.');
+  const adminPassword = await bcrypt.hash('Admin@123', 10);
+  await User.findOneAndUpdate(
+    { email: 'admin@medislot.com' },
+    {
+      name: 'Clinic Admin',
+      email: 'admin@medislot.com',
+      password: adminPassword,
+      phone: '9998887776',
+      role: 'admin',
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  console.log('Seeded 4 doctors (1 unavailable), 1 doctor user, 1 patient user, and 1 admin user.');
   await mongoose.disconnect();
 }
 

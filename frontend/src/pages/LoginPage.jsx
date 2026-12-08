@@ -136,6 +136,8 @@ export function LoginPage() {
         login({ user: res.user, token: res.token });
         if (res.user.role === 'doctor') {
           navigate('/doctor');
+        } else if (res.user.role === 'admin') {
+          navigate('/admin');
         } else {
           navigate('/my-appointments');
         }
@@ -174,6 +176,10 @@ export function LoginPage() {
           {role === 'doctor' ? (
             <Button variant="primary" onClick={() => navigate('/doctor')}>
               Open Doctor Panel
+            </Button>
+          ) : role === 'admin' ? (
+            <Button variant="primary" onClick={() => navigate('/admin')}>
+              Open Admin Panel
             </Button>
           ) : (
             <>
@@ -424,6 +430,19 @@ export function LoginPage() {
                     }}
                   >
                     Doctor Demo
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<ShieldCheck size={14} />}
+                    onClick={() => {
+                      setEmail('admin@medislot.com');
+                      setPassword('Admin@123');
+                      setFieldErrors({});
+                      setErrorMessage('');
+                    }}
+                  >
+                    Admin Demo
                   </Button>
                 </div>
               </div>

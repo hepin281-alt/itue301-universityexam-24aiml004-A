@@ -59,6 +59,21 @@ export function fetchDoctors() {
   return apiRequest('/doctors');
 }
 
+export function createDoctorApi({ name, specialization, consultationFee }, token) {
+  return apiRequest('/doctors', {
+    method: 'POST',
+    token,
+    body: { name, specialization, consultationFee },
+  });
+}
+
+export function fetchAdminUsersApi(token) {
+  return apiRequest('/auth/users', {
+    method: 'GET',
+    token,
+  });
+}
+
 export function toggleDoctorAvailabilityApi(doctorId, token, isAvailable) {
   return apiRequest(`/doctors/${doctorId}`, {
     method: 'PATCH',
