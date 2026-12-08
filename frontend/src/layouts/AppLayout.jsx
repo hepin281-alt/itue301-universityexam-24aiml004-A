@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import NavBar from '../components/layout/NavBar';
 import Sidebar from '../components/layout/Sidebar';
+import { useAuth } from '../context/AuthContext';
 
 export function AppLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { token } = useAuth();
+  const isAuthenticated = Boolean(token);
 
   return (
     <div className="app-shell">
@@ -12,9 +15,13 @@ export function AppLayout({ children }) {
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
       />
       <div className="app-body">
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-        <main className="app-main">
-          <div className="main-container">{children}</div>
+        {isAuthenticated && (
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        )}
+        <main className={isAuthenticated ? 'app-main' : 'app-main app-main-auth'}>
+          <div className={isAuthenticated ? 'main-container' : 'auth-container'}>
+            {children}
+          </div>
         </main>
       </div>
     </div>
