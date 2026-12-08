@@ -11,6 +11,7 @@ import {
   Mail,
   Phone,
   ShieldCheck,
+  Stethoscope,
   User,
   Video,
 } from 'lucide-react';
@@ -254,11 +255,11 @@ export function LoginPage() {
           </div>
 
           <div className="auth-card-heading">
-            <h2>{mode === 'login' ? 'Welcome back' : 'Create your patient account'}</h2>
+            <h2>{mode === 'login' ? 'Sign in to MediSlot' : 'Create your patient account'}</h2>
             <p>
               {mode === 'login'
-                ? 'Sign in with your email and password to manage your appointments.'
-                : 'Register once to book in-person or video clinic visits.'}
+                ? 'Patients, doctors, and admins sign in here—routing adapts automatically to your role.'
+                : 'New registrations create a Patient account. Doctor accounts are seeded in MongoDB.'}
             </p>
           </div>
 
@@ -324,7 +325,7 @@ export function LoginPage() {
               type="email"
               autoComplete="username"
               spellCheck={false}
-              placeholder="patient@medislot.com"
+              placeholder="name@medislot.com"
               value={email}
               error={fieldErrors.email}
               onChange={(e) => {
@@ -393,6 +394,40 @@ export function LoginPage() {
             >
               {mode === 'login' ? 'Sign In' : 'Create Patient Account'}
             </Button>
+
+            {mode === 'login' && (
+              <div className="auth-demo-box">
+                <span className="auth-demo-label">Quick Demo Fill (Seeded Accounts)</span>
+                <div className="auth-demo-actions">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<User size={14} />}
+                    onClick={() => {
+                      setEmail('patient@medislot.com');
+                      setPassword('Patient@123');
+                      setFieldErrors({});
+                      setErrorMessage('');
+                    }}
+                  >
+                    Patient Demo
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Stethoscope size={14} />}
+                    onClick={() => {
+                      setEmail('doctor@medislot.com');
+                      setPassword('Doctor@123');
+                      setFieldErrors({});
+                      setErrorMessage('');
+                    }}
+                  >
+                    Doctor Demo
+                  </Button>
+                </div>
+              </div>
+            )}
           </form>
         </Card>
       </div>
