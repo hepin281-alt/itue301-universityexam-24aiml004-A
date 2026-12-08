@@ -29,7 +29,7 @@ const STATUS_BADGE_MAP = {
 
 export function DoctorPanel() {
   const navigate = useNavigate();
-  const { token, logout } = useAuth();
+  const { user, token, logout } = useAuth();
 
   const [queue, setQueue] = useState([]);
   const [doctors, setDoctors] = useState([]);
@@ -126,6 +126,8 @@ export function DoctorPanel() {
   }
 
   const activeQueue = queue.filter((item) => item.status !== 'cancelled');
+  const myDoctorProfile =
+    doctors.find((doc) => doc.name === user?.name) || doctors[0] || null;
 
   return (
     <>
@@ -238,30 +240,35 @@ export function DoctorPanel() {
         )}
       </Card>
 
-      <Card
-        title="Clinic Availability"
-        subtitle="Toggle doctor availability (invalidates GET /api/v1/doctors cache)"
-      >
-        <div className="grid-2">
-          {doctors.map((doc) => (
-            <div key={doc._id} className="availability-row">
-              <div>
-                <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{doc.name}</p>
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
-                  {doc.specialization} · ₹{doc.consultationFee}
-                </p>
-              </div>
-              <Button
-                variant={doc.isAvailable ? 'secondary' : 'primary'}
-                size="sm"
-                onClick={() => handleToggleAvailability(doc)}
-              >
-                {doc.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
-              </Button>
+      {myDoctorProfile && (
+        <Card
+          title="My Availability"
+          subtitle="Toggle your own consultation availability (invalidates GET /api/v1/doctors cache)"
+          action={
+            <Badge variant={myDoctorProfile.isAvailable ? 'teal' : 'grey'}>
+              {myDoctorProfile.isAvailable ? 'Available' : 'Unavailable'}
+            </Badge>
+          }
+        >
+          <div className="availability-row">
+            <div>
+              <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>
+                {myDoctorProfile.name}
+              </p>
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
+                {myDoctorProfile.specialization} · ₹{myDoctorProfile.consultationFee}
+              </p>
             </div>
-          ))}
-        </div>
-      </Card>
+            <Button
+              variant={myDoctorProfile.isAvailable ? 'secondary' : 'primary'}
+              size="sm"
+              onClick={() => handleToggleAvailability(myDoctorProfile)}
+            >
+              {myDoctorProfile.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
+            </Button>
+          </div>
+        </Card>
+      )}
     </>
   );
 }
