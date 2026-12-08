@@ -2,15 +2,16 @@ const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1';
 
 export class ApiError extends Error {
-  constructor(message, status, errors = []) {
+  constructor(message, status, errors = [], { isTimeout = false } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
+    this.isTimeout = isTimeout;
   }
 }
 
-async function apiRequest(path, { method = 'GET', body, token } = {}) {
+async function apiRequest(path, { method = 'GET', body, token, timeoutMs = 15000 } = {}) {
   const headers = {
     'Content-Type': 'application/json',
   };
@@ -19,11 +20,26 @@ async function apiRequest(path, { method = 'GET', body, token } = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      signal: controller.signal,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (err) {
+    clearTimeout(timerId);
+    if (err.name === 'AbortError') {
+      throw new ApiError('Request timed out.', 0, [], { isTimeout: true });
+    }
+    throw new ApiError('Network error while contacting server.', 0, [], { isTimeout: true });
+  } finally {
+    clearTimeout(timerId);
+  }
 
   let data = null;
   try {

@@ -6,6 +6,7 @@ export function Button({
   size = 'md',
   type = 'button',
   loading = false,
+  loadingText = 'Please wait...',
   disabled = false,
   className = '',
   icon = null,
@@ -18,11 +19,16 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={`ms-btn ${variantClass} ${sizeClass} ${className}`.trim()}
       {...rest}
     >
-      {icon && <span aria-hidden="true" style={{ display: 'inline-flex' }}>{icon}</span>}
-      <span>{loading ? 'Please wait...' : children}</span>
+      {loading ? (
+        <span className="ms-btn-spinner" aria-hidden="true" />
+      ) : (
+        icon && <span aria-hidden="true" style={{ display: 'inline-flex' }}>{icon}</span>
+      )}
+      <span>{loading ? loadingText : children}</span>
     </button>
   );
 }

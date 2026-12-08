@@ -1277,3 +1277,217 @@ textarea {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Button Inline Spinner & Appointment Confirmation Screen */
+.ms-btn-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  animation: ms-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.ms-btn-secondary .ms-btn-spinner,
+.ms-btn-ghost .ms-btn-spinner {
+  border-color: rgba(15, 23, 42, 0.2);
+  border-top-color: var(--color-primary);
+}
+
+.booking-submit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (min-width: 640px) {
+  .booking-submit-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+.doctor-initials-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--gradient-brand);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.review-doctor-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--gradient-hero);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-2);
+}
+
+.confirm-screen-wrap {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.confirm-card {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
+}
+
+.confirm-icon-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border: 2px solid rgba(5, 150, 105, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: confirm-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes confirm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-icon-circle {
+    animation: none;
+  }
+  .ms-btn-spinner,
+  .ms-spinner {
+    animation-duration: 1.5s;
+  }
+}
+
+.confirm-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.confirm-subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.confirm-number-box {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--gradient-hero);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.confirm-number-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+}
+
+.confirm-number-value {
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: 0.03em;
+}
+
+.confirm-doctor-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.confirm-details-list {
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-details-list .summary-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirm-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.confirm-primary-btn,
+.confirm-secondary-btn {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .confirm-actions {
+    flex-direction: row;
+  }
+
+  .confirm-primary-btn,
+  .confirm-secondary-btn {
+    flex: 1;
+  }
+}
+
+.confirm-reset-link {
+  background: transparent;
+  border: 0;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.confirm-reset-link:hover {
+  text-decoration: underline;
+}

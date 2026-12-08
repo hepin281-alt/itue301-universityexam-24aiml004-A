@@ -1,20 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   CalendarCheck2,
-  CheckCircle2,
   Video,
   Building2,
 } from 'lucide-react';
 import { Badge, Button, Card, LoadingSpinner } from '../components/ui';
+import AppointmentConfirmation from '../components/clinic/AppointmentConfirmation';
 import { useAuth } from '../context/AuthContext';
-import { bookAppointmentApi, fetchDoctors } from '../services/apiClient';
+import {
+  bookAppointmentApi,
+  fetchDoctors,
+  fetchMyAppointmentsApi,
+} from '../services/apiClient';
 import {
   ALLOWED_TIME_SLOTS,
   ALLOWED_VISIT_TYPES,
   calculatePayableFee,
-  formatDateDDMMYYYY,
+  formatLongDate,
+  getDoctorInitials,
 } from '../utils/clinicHelpers';
 
 function getTodayIsoDate() {
@@ -46,47 +51,45 @@ export function BookAppointmentPage() {
   const [submitError, setSubmitError] = useState('');
   const [bookedConfirmation, setBookedConfirmation] = useState(null);
 
+  const isSubmittingRef = useRef(false);
   const doctorRef = useRef(null);
   const dateRef = useRef(null);
   const slotRef = useRef(null);
 
-  useEffect(() => {
-    let active = true;
+  const loadDoctors = useCallback(async ({ preserveSelection = false } = {}) => {
+    setLoadingDoctors(true);
+    setDoctorsError('');
+    try {
+      const res = await fetchDoctors();
+      const list = res.doctors || [];
+      setDoctors(list);
 
-    async function loadDoctors() {
-      setLoadingDoctors(true);
-      setDoctorsError('');
-      try {
-        const res = await fetchDoctors();
-        if (!active) return;
-        const list = res.doctors || [];
-        setDoctors(list);
-
+      if (!preserveSelection) {
         const requested = searchParams.get('doctorId');
         const requestedDoc = list.find(
           (d) => d._id === requested && d.isAvailable
         );
         const firstAvailable = list.find((d) => d.isAvailable);
         setDoctorId(requestedDoc?._id || firstAvailable?._id || '');
-      } catch (err) {
-        if (!active) return;
-        setDoctorsError(err.message || 'Unable to load available doctors.');
-      } finally {
-        if (active) setLoadingDoctors(false);
       }
+    } catch (err) {
+      setDoctorsError(err.message || 'Unable to load available doctors.');
+    } finally {
+      setLoadingDoctors(false);
     }
-
-    loadDoctors();
-    return () => {
-      active = false;
-    };
   }, [searchParams]);
+
+  useEffect(() => {
+    loadDoctors();
+  }, [loadDoctors]);
 
   // Derived during render: never stored in separate state
   const selectedDoctor = doctors.find((doc) => doc._id === doctorId) || null;
+  const baseFee = selectedDoctor ? selectedDoctor.consultationFee : 0;
   const payableFee = selectedDoctor
-    ? calculatePayableFee(selectedDoctor.consultationFee, visitType)
+    ? calculatePayableFee(baseFee, visitType)
     : 0;
+  const videoDiscount = visitType === 'video' ? baseFee - payableFee : 0;
 
   function validateForm(values = { doctorId, date, timeSlot, visitType }) {
     const errors = {};
@@ -125,8 +128,9 @@ export function BookAppointmentPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
+
     setSubmitError('');
-    setBookedConfirmation(null);
 
     const errors = validateForm();
     setFieldErrors(errors);
@@ -142,7 +146,9 @@ export function BookAppointmentPage() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setSubmitting(true);
+
     try {
       const res = await bookAppointmentApi(
         { doctorId, date, timeSlot, visitType },
@@ -150,7 +156,9 @@ export function BookAppointmentPage() {
       );
       setBookedConfirmation({
         ...res.appointment,
-        doctorName: selectedDoctor?.name || 'Doctor',
+        doctorName: res.appointment?.doctorId?.name || selectedDoctor?.name || 'Doctor',
+        specialization:
+          res.appointment?.doctorId?.specialization || selectedDoctor?.specialization || '',
       });
     } catch (err) {
       if (err.status === 401) {
@@ -158,10 +166,77 @@ export function BookAppointmentPage() {
         navigate('/');
         return;
       }
-      setSubmitError(err.message || 'Unable to book this slot. Please try another.');
+
+      if (err.isTimeout) {
+        try {
+          const myRes = await fetchMyAppointmentsApi(token);
+          const matched = (myRes.appointments || []).find(
+            (appt) =>
+              (appt.doctorId?._id || appt.doctorId) === doctorId &&
+              String(appt.date).slice(0, 10) === date &&
+              appt.timeSlot === timeSlot &&
+              appt.status === 'booked'
+          );
+          if (matched) {
+            setBookedConfirmation({
+              ...matched,
+              doctorName: matched.doctorId?.name || selectedDoctor?.name || 'Doctor',
+              specialization:
+                matched.doctorId?.specialization || selectedDoctor?.specialization || '',
+            });
+            return;
+          }
+          setSubmitError(
+            'The booking request timed out. We verified your appointments and no duplicate booking was created. Please try again.'
+          );
+        } catch (reconcileErr) {
+          if (reconcileErr.status === 401) {
+            logout();
+            navigate('/');
+            return;
+          }
+          setSubmitError(
+            'Something went wrong while checking your booking status. Please inspect My Appointments before retrying.'
+          );
+        }
+        return;
+      }
+
+      if (err.status === 409) {
+        setSubmitError(
+          'This time slot is no longer available. Please select another time.'
+        );
+        loadDoctors({ preserveSelection: true });
+      } else if (err.status === 404) {
+        setSubmitError(
+          'The selected doctor could not be found. Please select another doctor.'
+        );
+        loadDoctors({ preserveSelection: false });
+      } else if (err.status === 400) {
+        setSubmitError(err.message || 'Please review the selected appointment details.');
+      } else {
+        setSubmitError(
+          'Something went wrong while booking your appointment. Please try again.'
+        );
+      }
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
+  }
+
+  if (bookedConfirmation) {
+    return (
+      <AppointmentConfirmation
+        appointment={bookedConfirmation}
+        onViewAppointments={() => navigate('/my-appointments')}
+        onBackToDashboard={() => navigate('/dashboard')}
+        onBookAnother={() => {
+          setBookedConfirmation(null);
+          setSubmitError('');
+        }}
+      />
+    );
   }
 
   return (
@@ -173,8 +248,8 @@ export function BookAppointmentPage() {
         </div>
         <h1 id="booking-heading">Book an Appointment</h1>
         <p style={{ color: 'var(--color-text-secondary)', maxWidth: '60ch' }}>
-          Choose your specialist, preferred date, and clinic time slot. Fee is computed
-          on the server; video consultations apply an 80% rate rounded to the nearest rupee.
+          Choose your specialist, preferred date, and clinic time slot. The final payable fee
+          is verified and calculated securely by the server.
         </p>
       </section>
 
@@ -209,23 +284,6 @@ export function BookAppointmentPage() {
                 </div>
               )}
 
-              {bookedConfirmation && (
-                <div className="alert-banner success" role="status" aria-live="polite">
-                  <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div>
-                    <p>
-                      Appointment confirmed! Reference number:{' '}
-                      <strong>{bookedConfirmation.appointmentNo}</strong>
-                    </p>
-                    <p style={{ fontSize: 'var(--text-xs)', marginTop: '4px' }}>
-                      {bookedConfirmation.doctorName} on{' '}
-                      {formatDateDDMMYYYY(bookedConfirmation.date)} at{' '}
-                      {bookedConfirmation.timeSlot} (₹{bookedConfirmation.fee})
-                    </p>
-                  </div>
-                </div>
-              )}
-
               <div className="ms-field">
                 <label className="ms-label" htmlFor="booking-doctor">
                   Doctor <span aria-hidden="true" style={{ color: 'var(--color-danger)' }}>*</span>
@@ -236,6 +294,7 @@ export function BookAppointmentPage() {
                   name="doctorId"
                   className="ms-select"
                   value={doctorId}
+                  disabled={submitting}
                   aria-invalid={fieldErrors.doctorId ? 'true' : undefined}
                   aria-describedby={fieldErrors.doctorId ? 'doctor-error' : undefined}
                   onChange={(e) => {
@@ -275,6 +334,7 @@ export function BookAppointmentPage() {
                     min={todayIso}
                     className="ms-input"
                     value={date}
+                    disabled={submitting}
                     aria-invalid={fieldErrors.date ? 'true' : undefined}
                     aria-describedby={fieldErrors.date ? 'date-error' : undefined}
                     onChange={(e) => {
@@ -302,6 +362,7 @@ export function BookAppointmentPage() {
                     name="timeSlot"
                     className="ms-select"
                     value={timeSlot}
+                    disabled={submitting}
                     aria-invalid={fieldErrors.timeSlot ? 'true' : undefined}
                     aria-describedby={fieldErrors.timeSlot ? 'slot-error' : undefined}
                     onChange={(e) => {
@@ -326,7 +387,7 @@ export function BookAppointmentPage() {
                 </div>
               </div>
 
-              <fieldset className="ms-fieldset">
+              <fieldset className="ms-fieldset" disabled={submitting}>
                 <legend>
                   Visit Type <span aria-hidden="true" style={{ color: 'var(--color-danger)' }}>*</span>
                 </legend>
@@ -401,12 +462,14 @@ export function BookAppointmentPage() {
                 </Badge>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px' }}>
+              <div className="booking-submit-actions">
                 <Button
                   type="submit"
                   variant="primary"
                   size="lg"
                   loading={submitting}
+                  loadingText="Confirming Appointment..."
+                  disabled={submitting}
                   icon={<CalendarCheck2 size={18} />}
                 >
                   Confirm Appointment
@@ -415,6 +478,7 @@ export function BookAppointmentPage() {
                   type="button"
                   variant="secondary"
                   size="lg"
+                  disabled={submitting}
                   onClick={() => navigate('/my-appointments')}
                 >
                   View My Appointments
@@ -424,10 +488,30 @@ export function BookAppointmentPage() {
           </Card>
 
           <Card
-            title="Booking Summary"
-            subtitle="Live overview before confirmation"
-            action={<Badge variant={visitType === 'video' ? 'purple' : 'teal'}>{visitType}</Badge>}
+            title="Booking Review"
+            subtitle="Verify details before confirming"
+            action={
+              <Badge variant={visitType === 'video' ? 'purple' : 'teal'}>
+                {visitType === 'video' ? 'Video Consultation' : 'In-person'}
+              </Badge>
+            }
           >
+            {selectedDoctor && (
+              <div className="review-doctor-chip">
+                <span className="doctor-initials-avatar" aria-hidden="true">
+                  {getDoctorInitials(selectedDoctor.name)}
+                </span>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
+                    {selectedDoctor.name}
+                  </p>
+                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
+                    {selectedDoctor.specialization}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <dl className="summary-rows">
               <div className="summary-row">
                 <dt>Doctor</dt>
@@ -439,7 +523,7 @@ export function BookAppointmentPage() {
               </div>
               <div className="summary-row">
                 <dt>Date</dt>
-                <dd>{formatDateDDMMYYYY(date)}</dd>
+                <dd>{formatLongDate(date)}</dd>
               </div>
               <div className="summary-row">
                 <dt>Time</dt>
@@ -447,13 +531,25 @@ export function BookAppointmentPage() {
               </div>
               <div className="summary-row">
                 <dt>Visit Type</dt>
-                <dd style={{ textTransform: 'capitalize' }}>{visitType}</dd>
+                <dd>
+                  {visitType === 'video' ? 'Video Consultation' : 'In-person Consultation'}
+                </dd>
               </div>
+              <div className="summary-row">
+                <dt>Consultation Fee</dt>
+                <dd>₹{baseFee}</dd>
+              </div>
+              {visitType === 'video' && (
+                <div className="summary-row">
+                  <dt>Video Discount (20%)</dt>
+                  <dd style={{ color: 'var(--color-success)' }}>-₹{videoDiscount}</dd>
+                </div>
+              )}
               <div
                 className="summary-row"
                 style={{ borderBottom: 'none', paddingBottom: 0, fontSize: 'var(--text-base)' }}
               >
-                <dt style={{ fontWeight: 600, color: 'var(--color-text)' }}>Total Payable Fee</dt>
+                <dt style={{ fontWeight: 600, color: 'var(--color-text)' }}>Payable Amount</dt>
                 <dd style={{ fontSize: 'var(--text-xl)', color: 'var(--color-primary)' }}>
                   ₹{payableFee}
                 </dd>

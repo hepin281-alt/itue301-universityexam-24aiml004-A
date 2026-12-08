@@ -27,10 +27,17 @@ router.post(
     const visitType = req.resolvedVisitType;
 
     const doctor = await Doctor.findById(doctorId);
-    if (!doctor || !doctor.isAvailable) {
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'The selected doctor could not be found. Please select another doctor.',
+      });
+    }
+
+    if (!doctor.isAvailable) {
       return res.status(400).json({
         success: false,
-        message: 'Selected doctor does not exist or is currently unavailable',
+        message: 'Selected doctor is currently unavailable',
       });
     }
 
@@ -76,6 +83,8 @@ router.post(
       }
       throw err;
     }
+
+    await appointment.populate('doctorId', 'name specialization');
 
     appointmentEvents.emit('appointment-booked', {
       appointmentNo: appointment.appointmentNo,

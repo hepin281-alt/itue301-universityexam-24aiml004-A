@@ -54,3 +54,25 @@ export function filterAppointments(
       (visitTypeFilter === 'All' || appt.visitType === visitTypeFilter)
   );
 }
+
+export function getDoctorInitials(name = '') {
+  const cleaned = String(name)
+    .replace(/^Dr\.?\s+/i, '')
+    .trim();
+  if (!cleaned) return 'DR';
+  const parts = cleaned.split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function formatLongDate(dateValue) {
+  if (!dateValue) return '—';
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  return parsed.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
