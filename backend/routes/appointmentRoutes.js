@@ -55,16 +55,27 @@ router.post(
 
     const appointmentNo = `MS${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
 
-    const appointment = await Appointment.create({
-      appointmentNo,
-      patientId: req.user.id,
-      doctorId,
-      date: normalizedDate,
-      timeSlot,
-      visitType,
-      fee,
-      status: 'booked',
-    });
+    let appointment;
+    try {
+      appointment = await Appointment.create({
+        appointmentNo,
+        patientId: req.user.id,
+        doctorId,
+        date: normalizedDate,
+        timeSlot,
+        visitType,
+        fee,
+        status: 'booked',
+      });
+    } catch (err) {
+      if (err.code === 11000 && err.keyPattern?.doctorId) {
+        return res.status(409).json({
+          success: false,
+          message: 'This time slot is already booked for the selected doctor',
+        });
+      }
+      throw err;
+    }
 
     appointmentEvents.emit('appointment-booked', {
       appointmentNo: appointment.appointmentNo,

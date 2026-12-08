@@ -4,7 +4,6 @@ import {
   AlertCircle,
   CalendarCheck2,
   CheckCircle2,
-  IndianRupee,
   Video,
   Building2,
 } from 'lucide-react';
@@ -398,7 +397,6 @@ export function BookAppointmentPage() {
                   </p>
                 </div>
                 <Badge variant={visitType === 'video' ? 'purple' : 'blue'}>
-                  <IndianRupee size={12} />
                   ₹{payableFee}
                 </Badge>
               </div>

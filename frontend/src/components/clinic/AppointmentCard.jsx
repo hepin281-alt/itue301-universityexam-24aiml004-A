@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock, Video, UserRound, IndianRupee } from 'lucide-react';
+import { Calendar, Clock, Video, UserRound } from 'lucide-react';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import { formatDateDDMMYYYY } from '../../utils/clinicHelpers';
@@ -73,7 +73,6 @@ export function AppointmentCard({
         <div className="appointment-meta-item">
           <dt className="visually-hidden">Fee</dt>
           <dd className="appointment-fee">
-            <IndianRupee size={14} aria-hidden="true" />
             <span>₹{fee}</span>
           </dd>
         </div>
