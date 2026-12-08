@@ -1,0 +1,83 @@
+require('dotenv').config();
+const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
+const Doctor = require('./models/Doctor');
+const User = require('./models/User');
+
+const SEED_DOCTORS = [
+  {
+    name: 'Dr. Ananya Mehta',
+    specialization: 'Cardiology',
+    consultationFee: 800,
+    isAvailable: true,
+  },
+  {
+    name: 'Dr. Rohan Patel',
+    specialization: 'Dermatology',
+    consultationFee: 500,
+    isAvailable: true,
+  },
+  {
+    name: 'Dr. Kavita Shah',
+    specialization: 'Orthopedics',
+    consultationFee: 650,
+    isAvailable: false,
+  },
+  {
+    name: 'Dr. Vikram Desai',
+    specialization: 'General Medicine',
+    consultationFee: 400,
+    isAvailable: true,
+  },
+];
+
+async function seed() {
+  if (!process.env.MONGO_URI) {
+    throw new Error('MONGO_URI is missing in .env');
+  }
+
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log('Connected to MongoDB for seeding');
+
+  for (const docData of SEED_DOCTORS) {
+    await Doctor.findOneAndUpdate(
+      { name: docData.name },
+      docData,
+      { upsert: true, new: true, runValidators: true }
+    );
+  }
+
+  const doctorPassword = await bcrypt.hash('Doctor@123', 10);
+  await User.findOneAndUpdate(
+    { email: 'doctor@medislot.com' },
+    {
+      name: 'Dr. Ananya Mehta',
+      email: 'doctor@medislot.com',
+      password: doctorPassword,
+      phone: '9876543210',
+      role: 'doctor',
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  const patientPassword = await bcrypt.hash('Patient@123', 10);
+  await User.findOneAndUpdate(
+    { email: 'patient@medislot.com' },
+    {
+      name: 'Aarav Joshi',
+      email: 'patient@medislot.com',
+      password: patientPassword,
+      phone: '9123456780',
+      role: 'patient',
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  console.log('Seeded 4 doctors (1 unavailable), 1 doctor user, and 1 patient user.');
+  await mongoose.disconnect();
+}
+
+seed().catch((err) => {
+  console.error('Seed failed:', err.message);
+  process.exit(1);
+});
