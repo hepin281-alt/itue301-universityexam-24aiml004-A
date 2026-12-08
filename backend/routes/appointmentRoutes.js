@@ -6,6 +6,7 @@ const authorize = require('../middleware/authorize');
 const validateAppointment = require('../middleware/validateAppointment');
 const appointmentEvents = require('../events/appointmentEvents');
 const asyncHandler = require('../utils/asyncHandler');
+const resolveDoctorForUser = require('../utils/resolveDoctor');
 
 const router = express.Router();
 
@@ -100,13 +101,26 @@ router.post(
   })
 );
 
-// GET /api/v1/appointments (Doctor/Admin queue)
+// GET /api/v1/appointments (Doctor sees own assigned appointments; Admin sees all)
 router.get(
   '/',
   authGuard,
   authorize('doctor', 'admin'),
   asyncHandler(async (req, res) => {
-    const appointments = await Appointment.find()
+    const query = {};
+
+    if (req.user.role === 'doctor') {
+      const doctor = await resolveDoctorForUser(req.user.id);
+      if (!doctor) {
+        return res.status(403).json({
+          success: false,
+          message: 'No linked doctor profile found for this account',
+        });
+      }
+      query.doctorId = doctor._id;
+    }
+
+    const appointments = await Appointment.find(query)
       .sort({ date: -1, timeSlot: 1, createdAt: -1 })
       .populate('patientId', 'name email phone')
       .populate('doctorId', 'name specialization');
@@ -179,11 +193,26 @@ router.patch(
   authGuard,
   authorize('doctor'),
   asyncHandler(async (req, res) => {
+    const doctor = await resolveDoctorForUser(req.user.id);
+    if (!doctor) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: doctor profile not found',
+      });
+    }
+
     const appointment = await Appointment.findById(req.params.id);
     if (!appointment) {
       return res.status(404).json({
         success: false,
         message: 'Appointment not found',
+      });
+    }
+
+    if (appointment.doctorId.toString() !== doctor._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: you can only update your own assigned appointments',
       });
     }
 
@@ -205,6 +234,7 @@ router.patch(
 
     appointment.status = expectedNext;
     await appointment.save();
+    await appointment.populate('patientId', 'name email phone');
     await appointment.populate('doctorId', 'name specialization');
 
     return res.status(200).json({

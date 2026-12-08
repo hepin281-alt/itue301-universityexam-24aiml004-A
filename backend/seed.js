@@ -40,12 +40,16 @@ async function seed() {
   await mongoose.connect(process.env.MONGO_URI);
   console.log('Connected to MongoDB for seeding');
 
+  let primaryDoctor = null;
   for (const docData of SEED_DOCTORS) {
-    await Doctor.findOneAndUpdate(
+    const savedDoc = await Doctor.findOneAndUpdate(
       { name: docData.name },
       docData,
       { upsert: true, new: true, runValidators: true }
     );
+    if (docData.name === 'Dr. Ananya Mehta') {
+      primaryDoctor = savedDoc;
+    }
   }
 
   const doctorPassword = await bcrypt.hash('Doctor@123', 10);
@@ -57,6 +61,7 @@ async function seed() {
       password: doctorPassword,
       phone: '9876543210',
       role: 'doctor',
+      doctorId: primaryDoctor ? primaryDoctor._id : null,
     },
     { upsert: true, new: true, runValidators: true }
   );

@@ -4,6 +4,7 @@ const cache = require('../config/cache');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const asyncHandler = require('../utils/asyncHandler');
+const resolveDoctorForUser = require('../utils/resolveDoctor');
 
 const router = express.Router();
 const DOCTORS_CACHE_KEY = 'doctors:all';
@@ -66,6 +67,16 @@ router.patch(
         success: false,
         message: 'Doctor not found',
       });
+    }
+
+    if (req.user.role === 'doctor') {
+      const ownProfile = await resolveDoctorForUser(req.user.id);
+      if (!ownProfile || ownProfile._id.toString() !== doctor._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: you can only update your own availability',
+        });
+      }
     }
 
     doctor.isAvailable =
