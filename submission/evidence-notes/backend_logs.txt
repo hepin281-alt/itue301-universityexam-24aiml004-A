@@ -1,0 +1,23 @@
+MediSlot Backend Verification & Async Reminder Console Log (Port 5002)
+========================================================================
+Connected to MongoDB
+MediSlot backend running on port 5002
+
+[POST] /api/v1/appointments -> Non-blocking EventEmitter Reminder Sequence:
+[REMINDER] start 2026-12-08T09:14:17.603Z | MS1796721257603863 | Dr. Ananya Mehta | 2027-03-12 11:00
+2026-12-08T09:14:17.604Z [POST] [/api/v1/appointments] [201] [2.18 ms]
+2026-12-08T09:14:17.605Z [POST] [/api/v1/appointments] [409] [1.16 ms]
+...
+[REMINDER] done 2026-12-08T09:14:19.605Z | SMS reminder sent for MS1796721257603863
+
+Concurrent Booking Race Test (Promise.all):
+[REMINDER] start 2026-12-08T09:14:17.917Z | MS1796721257916626 | Dr. Ananya Mehta | 2027-06-23 09:00
+2026-12-08T09:14:17.917Z [POST] [/api/v1/appointments] [201] [1.93 ms]
+2026-12-08T09:14:17.918Z [POST] [/api/v1/appointments] [409] [2.20 ms]
+2026-12-08T09:14:17.920Z [PATCH] [/api/v1/appointments/6b17ca693499afbe528505cc/cancel] [200] [1.60 ms]
+[REMINDER] start 2026-12-08T09:14:17.922Z | MS1796721257922950 | Dr. Ananya Mehta | 2027-06-23 09:00
+2026-12-08T09:14:17.923Z [POST] [/api/v1/appointments] [201] [1.51 ms]
+2026-12-08T09:14:17.923Z [POST] [/api/v1/appointments] [409] [1.37 ms]
+...
+[REMINDER] done 2026-12-08T09:14:19.918Z | SMS reminder sent for MS1796721257916626
+[REMINDER] done 2026-12-08T09:14:19.923Z | SMS reminder sent for MS1796721257922950

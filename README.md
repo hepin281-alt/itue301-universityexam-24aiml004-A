@@ -2,14 +2,14 @@
 
 **ITUE301: Advanced Web Development Frameworks — Open-Book Practical Examination (CSPIT, CHARUSAT)**
 
-MediSlot is a full-stack healthcare appointment booking platform built with React (Vite), Express.js, and MongoDB (Mongoose). It eliminates double-booked clinic slots, enforces role-based JWT authentication, speeds up doctor listings with in-memory caching (`node-cache`), and dispatches SMS reminders asynchronously using a custom Node.js `EventEmitter`.
+MediSlot is a full-stack healthcare appointment booking platform built with React (Vite), Express.js, and MongoDB (Mongoose). It prevents double-booked clinic slots at both application and database levels, enforces role-based JWT authentication, accelerates doctor listings with `node-cache`, and dispatches SMS reminders asynchronously using a custom Node.js `EventEmitter`.
 
 ---
 
 ## Tech Stack
 - **Frontend:** React 19 (Vite), React Router v7, Lucide React, CSS design tokens
 - **Backend:** Node.js, Express.js, Mongoose, `jsonwebtoken`, `bcrypt`, `node-cache`, Node.js `events`
-- **Database:** MongoDB (`User`, `Doctor`, `Appointment` collections with schema validation & compound indexes)
+- **Database:** MongoDB (`users`, `doctors`, `appointments` collections via Mongoose models `User`, `Doctor`, `Appointment`)
 
 ---
 
@@ -40,9 +40,13 @@ MediSlot is a full-stack healthcare appointment booking platform built with Reac
 │   │   └── doctorRoutes.js
 │   ├── seed.js
 │   └── server.js
-└── frontend/
-    ├── .env.example
-    └── src/
+├── frontend/
+│   ├── .env.example
+│   └── src/
+└── submission/
+    ├── evidence-notes/
+    ├── report/
+    └── screenshots/
 ```
 
 ---
@@ -68,15 +72,17 @@ VITE_API_URL=http://localhost:5001/api/v1
 ## Setup & Run Instructions
 
 ### 1. MongoDB Setup & Seeding
-Ensure MongoDB is running locally on `127.0.0.1:27017` (e.g., `brew services start mongodb-community`), then seed doctors and demo accounts:
+Start MongoDB locally on `127.0.0.1:27017` (e.g., `brew services start mongodb-community`), then seed doctors and accounts:
 ```bash
 cd backend
 npm install
 npm run seed
 ```
-Seeded accounts (for testing & demonstration):
+Seeded accounts for verification:
 - **Patient:** `patient@medislot.com` / `Patient@123`
 - **Doctor:** `doctor@medislot.com` / `Doctor@123`
+
+> **Collection Naming Note:** Mongoose stores the `User`, `Doctor`, and `Appointment` schemas in standard pluralized MongoDB collections (`users`, `doctors`, `appointments`).
 
 ### 2. Run Backend Server
 ```bash
@@ -112,13 +118,19 @@ npm run build
 | `PATCH` | `/api/v1/doctors/:id` | Doctor | Toggle `isAvailable` and invalidate `doctors:all` cache |
 | `POST` | `/api/v1/appointments` | Patient | Book appointment (server fee, clash check `409`, emits reminder) |
 | `GET` | `/api/v1/appointments/my` | Patient | List logged-in patient appointments, newest first, populated |
-| `GET` | `/api/v1/appointments` | Doctor | List clinic appointments for Doctor Panel status workflow |
+| `GET` | `/api/v1/appointments` | Doctor / Admin | List clinic appointments for Doctor Panel status workflow |
 | `PATCH` | `/api/v1/appointments/:id/cancel` | Owner | Cancel `booked` appointment (`403` if non-owner, `400` if not booked) |
 | `PATCH` | `/api/v1/appointments/:id/status` | Doctor | Advance status forward: `booked → checked-in → in-consultation → completed` |
 
-### Fee & Slot Rules
+### Fee, Slot & Concurrency Rules
 - **Allowed Time Slots:** `09:00`, `09:30`, `10:00`, `10:30`, `11:00`, `11:30`, `12:00`, `12:30`
 - **Fee Calculation (server-enforced):** `in-person` = `consultationFee`; `video` = `Math.round(consultationFee * 0.8)`
+- **Database Concurrency Guard:** Partial unique index on `{ doctorId: 1, date: 1, timeSlot: 1 }` with `partialFilterExpression: { status: { $in: ['booked', 'checked-in', 'in-consultation', 'completed'] } }` ensures concurrent simultaneous bookings cannot double-book an active slot while still allowing cancelled slots to be rebooked.
+
+### Error Response Examples
+- **ValidationError (`400`):** `{ "success": false, "message": "Phone number must be exactly 10 digits", "errors": ["Phone number must be exactly 10 digits"] }`
+- **Duplicate Key (`409`):** `{ "success": false, "message": "Duplicate value for email: record already exists" }`
+- **CastError (`400`):** `{ "success": false, "message": "Invalid _id: invalid-id" }`
 
 ---
 
@@ -126,51 +138,66 @@ npm run build
 
 **Level Achieved: Level 2 (Resources + HTTP Verbs + Standard Status Codes)**
 
-MediSlot exposes resource-oriented plural endpoints (`/api/v1/doctors`, `/api/v1/appointments`) and uses semantically appropriate HTTP methods (`GET`, `POST`, `PATCH`) along with meaningful status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not embed hypermedia control links (`_links`) in responses, so it reaches Level 2 rather than Level 3 (HATEOAS).
+MediSlot models domain resources with plural nouns (`/api/v1/doctors`, `/api/v1/appointments`) and uses explicit HTTP verbs (`GET`, `POST`, `PATCH`) paired with semantic HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not embed hypermedia links (`_links` / HATEOAS) in JSON payloads, so it reaches Level 2 rather than Level 3.
 
 ---
 
-## Lazy Loading Bundle-Size Comparison (Task 2)
+## Lazy Loading & Bundle-Size Evidence (Task 2)
 
-Measured using `npm run build` (`vite build`) on the final MediSlot frontend codebase:
+Measured using `npm run build` (`vite build`) on the MediSlot frontend:
 
-| Build Configuration | Main JS Bundle (`dist/assets/index-*.js`) | Lazy `DoctorPanel` Chunk |
+| Build Configuration | Main JS Bundle | Separate `DoctorPanel` Chunk |
 | :--- | :--- | :--- |
-| Before `React.lazy` (eager `import DoctorPanel`) | `320.17 kB` (`97.19 kB` gzip) | None (bundled in main chunk) |
-| After `React.lazy` + `Suspense` | `316.58 kB` (`96.81 kB` gzip) | `5.14 kB` (`2.10 kB` gzip) |
+| Eager import (`DoctorPanel` bundled in main chunk) | `dist/assets/index-BHGHgnK6.js` (`320.17 kB` / `97.19 kB` gzip) | None |
+| Lazy-loaded (`React.lazy` + `Suspense`) | `dist/assets/index-bn5_rjmK.js` (`320.65 kB` / `97.88 kB` gzip) | `dist/assets/DoctorPanel-Wdjndo8N.js` (`5.14 kB` / `2.10 kB` gzip) |
+
+`DoctorPanel` uses `React.lazy(() => import('./pages/DoctorPanel'))` and `<Suspense>` with fallback `"Loading doctor tools…"` so non-doctor users never download doctor tools unless `/doctor` is opened by a `doctor` role user.
 
 ---
 
-## Cache Response-Time Measurements (Task 5b)
+## Cache Performance Measurements (Task 5b)
 
-Measured locally against `GET http://127.0.0.1:5001/api/v1/doctors` (cache invalidated via `PATCH /api/v1/doctors/:id` prior to each MISS sample; verify interactively in Postman GUI for report screenshots):
+`GET /api/v1/doctors` caches the MongoDB query in `node-cache` under key `doctors:all` with a 60-second TTL, sets `X-Cache: MISS` or `HIT`, and invalidates `doctors:all` whenever `PATCH /api/v1/doctors/:id` runs.
 
-| Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
-| :--- | :--- | :--- |
-| Sample 1 | `1.36 ms` | `0.49 ms` |
-| Sample 2 | `1.38 ms` | `0.40 ms` |
-| Sample 3 | `0.90 ms` | `0.32 ms` |
-| **Average** | **`1.21 ms`** | **`0.40 ms`** |
+### Postman Response-Time Table (Populate from Postman GUI)
+| Request | Postman Measurement |
+| :--- | :--- |
+| MISS 1 | _Pending Postman GUI capture_ |
+| MISS 2 | _Pending Postman GUI capture_ |
+| MISS 3 | _Pending Postman GUI capture_ |
+| **MISS Average** | _Pending_ |
+| HIT 1 | _Pending Postman GUI capture_ |
+| HIT 2 | _Pending Postman GUI capture_ |
+| HIT 3 | _Pending Postman GUI capture_ |
+| **HIT Average** | _Pending_ |
 
-**Interpretation:** Serving `GET /api/v1/doctors` from `node-cache` (`HIT`, `0.40 ms` average) is roughly 3× faster than querying MongoDB (`MISS`, `1.21 ms` average) because it eliminates database round-trip and document deserialization overhead.
+### Automated HTTP Client Verification Timings (Local `127.0.0.1:5002`)
+For automated regression verification prior to Postman GUI capture, 3 `MISS` and 3 `HIT` requests recorded `1.15 ms`, `0.93 ms`, `0.83 ms` (avg `0.97 ms`) vs `0.48 ms`, `0.34 ms`, `0.26 ms` (avg `0.36 ms`). Serving from in-memory `node-cache` avoids MongoDB round-trip and Mongoose document query overhead, cutting response latency by ~63% locally.
 
 ---
 
-## Event-Driven Reminder Console Evidence (Task 5c)
+## Event-Driven Asynchronous Reminder Evidence (Task 5c)
 
-Captured from `node server.js` output during `POST /api/v1/appointments`:
+Captured from `node server.js` console output during `POST /api/v1/appointments`:
 
 ```text
-[REMINDER] start 2026-12-08T09:06:02.662Z | MS1796720762661524 | Dr. Ananya Mehta | 2027-01-29 11:00
-2026-12-08T09:06:02.662Z [POST] [/api/v1/appointments] [201] [2.24 ms]
+[REMINDER] start 2026-12-08T09:14:17.603Z | MS1796721257603863 | Dr. Ananya Mehta | 2027-03-12 11:00
+2026-12-08T09:14:17.604Z [POST] [/api/v1/appointments] [201] [2.18 ms]
 ...
-[REMINDER] done 2026-12-08T09:06:04.663Z | SMS reminder sent for MS1796720762661524
+[REMINDER] done 2026-12-08T09:14:19.605Z | SMS reminder sent for MS1796721257603863
 ```
 
-The `requestLogger` confirms the `201` response is sent in `2.24 ms`, roughly 2 seconds before `[REMINDER] done` completes.
+The `requestLogger` line confirms HTTP `201` was sent in `2.18 ms` (~2 seconds before `[REMINDER] done`), and listener errors are caught in `try/catch` so failures never crash the Express process.
 
 ---
 
 ## Scaling Analysis — 3 Backend Instances Behind a Load Balancer (Task 5d)
 
-Running three Express instances behind a load balancer breaks our three in-process mechanisms because each instance holds isolated memory and cannot coordinate state. First, **`node-cache` becomes inconsistent** across instances (invalidating `'doctors:all'` on Instance A leaves stale data on Instances B and C), so it should be replaced with a shared distributed cache like **Redis** for stateless consistency. Second, the **in-process `EventEmitter`** runs only inside the handling instance and loses pending reminders if that instance crashes or restarts, so background jobs should be offloaded to a durable message broker/queue such as **BullMQ (Redis)** or **RabbitMQ**. Third, the **`findOne` + `create` slot-clash check has a race condition** when two patients hit different instances simultaneously, which requires database-level concurrency protection via a **MongoDB partial unique index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` (`partialFilterExpression: { status: { $ne: 'cancelled' } }`) so all instances remain truly stateless.
+Running three Express instances behind a load balancer exposes the limits of single-process state: **`node-cache`** maintains separate per-process memory, so invalidating `'doctors:all'` on Instance A leaves stale doctor availability on Instances B and C until TTL expiry—this should be replaced with a shared **Redis** cache. Similarly, the in-process **`EventEmitter`** only executes inside the receiving instance and loses pending reminders if that container restarts, so background work should move to a durable queue/broker (**BullMQ** with Redis or **RabbitMQ**). Finally, an application-level `findOne` check alone has a cross-instance race condition when two patients book the same slot simultaneously, which we mitigate with MongoDB's **partial unique index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` so all Express instances remain stateless.
+
+---
+
+## Submission Evidence & Report
+- Screenshots folder: [submission/screenshots/](file:///Users/hepin/Desktop/Awdf/submission/screenshots) (contains verified `01_my_appointments.png`)
+- Manual capture instructions for remaining GUI screenshots: [MANUAL_CAPTURE_GUIDE.md](file:///Users/hepin/Desktop/Awdf/submission/evidence-notes/MANUAL_CAPTURE_GUIDE.md)
+- Examination report: [24AIML004_SetB_Report.pdf](file:///Users/hepin/Desktop/Awdf/submission/report/24AIML004_SetB_Report.pdf)

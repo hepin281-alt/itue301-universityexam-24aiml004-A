@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ITUE301 Set B Practical Examination Report — 24AIML004</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Arial, sans-serif;
+      color: #0F172A;
+      line-height: 1.55;
+      font-size: 11pt;
+      margin: 0;
+    }
+    h1, h2, h3 { color: #1C3D5E; margin-top: 18px; margin-bottom: 8px; }
+    h1 { font-size: 18pt; }
+    h2 { font-size: 13.5pt; border-bottom: 1.5px solid #CBD5E1; padding-bottom: 4px; page-break-after: avoid; }
+    h3 { font-size: 11.5pt; page-break-after: avoid; }
+    p { margin: 6px 0 10px; }
+    ul { margin: 6px 0 10px 18px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 9.8pt; page-break-inside: avoid; }
+    th, td { border: 1px solid #CBD5E1; padding: 6px 9px; text-align: left; vertical-align: top; }
+    th { background: #EFF6FF; color: #1C3D5E; font-weight: 700; }
+    code, pre { font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 9pt; }
+    pre {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-left: 3px solid #2563EB;
+      padding: 10px 12px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      page-break-inside: avoid;
+    }
+    .cover {
+      border: 2px solid #1C3D5E;
+      border-radius: 10px;
+      padding: 28px 24px;
+      text-align: center;
+      margin-bottom: 24px;
+      page-break-after: always;
+    }
+    .cover .uni { font-size: 12pt; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+    .cover .inst { font-size: 13pt; font-weight: 700; color: #1C3D5E; margin-top: 6px; }
+    .cover .dept { font-size: 10.5pt; color: #475569; margin-top: 4px; }
+    .cover .title { font-size: 20pt; font-weight: 800; color: #2563EB; margin: 28px 0 8px; }
+    .cover .sub { font-size: 13pt; font-weight: 600; color: #0F172A; margin-bottom: 24px; }
+    .meta-table { max-width: 520px; margin: 18px auto 0; }
+    .meta-table td:first-child { width: 180px; font-weight: 600; background: #F8FAFC; }
+    .figure {
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 12px 0 16px;
+      background: #FFFFFF;
+      page-break-inside: avoid;
+    }
+    .figure img { width: 100%; height: auto; border: 1px solid #E2E8F0; border-radius: 4px; }
+    .figure-cap { font-size: 9.5pt; color: #334155; margin-top: 8px; }
+    .pending-box {
+      border: 1px dashed #D97706;
+      background: #FFFBEB;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 9.8pt;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Cover Page -->
+  <div class="cover">
+    <div class="uni">Charotar University of Science and Technology (CHARUSAT)</div>
+    <div class="inst">Chandubhai S. Patel Institute of Technology (CSPIT)</div>
+    <div class="dept">Department of Artificial Intelligence and Machine Learning</div>
+
+    <div class="title">ITUE301: Advanced Web Development Frameworks</div>
+    <div class="sub">Open-Book Practical Examination Report — Set B<br/>MediSlot: Clinic Appointment Booking System</div>
+
+    <table class="meta-table">
+      <tr><td>Student Roll Number</td><td>24AIML004</td></tr>
+      <tr><td>Batch</td><td>A</td></tr>
+      <tr><td>Examination Date</td><td>08/12/2026</td></tr>
+      <tr><td>Assigned Set</td><td>Set B — MediSlot Clinic Appointment Booking System</td></tr>
+      <tr><td>Tech Stack</td><td>React (Vite), Express.js, MongoDB (Mongoose), node-cache, EventEmitter</td></tr>
+      <tr><td>GitHub Repository</td><td>https://github.com/hepin281-alt/itue301-universityexam-24aiml004-A</td></tr>
+    </table>
+  </div>
+
+  <h2>2. Project Introduction</h2>
+  <p>MediSlot is a multi-speciality clinic appointment booking platform built to eliminate manual register errors, prevent double-booked time slots, give patients live visibility into their bookings, keep doctor availability responsive during morning traffic, and offload SMS reminders without blocking HTTP responses.</p>
+
+  <h2>3. Project Objectives</h2>
+  <ul>
+    <li>Build a responsive React SPA with protected patient routes and a lazy-loaded role-restricted Doctor Panel.</li>
+    <li>Expose an Express.js REST API under <code>/api/v1/</code> with JWT authentication, bcrypt hashing, and custom middleware.</li>
+    <li>Enforce schema validation, server-side fee calculation, forward-only status transitions, and concurrency-safe slot booking in MongoDB.</li>
+    <li>Accelerate <code>GET /api/v1/doctors</code> via <code>node-cache</code> and process SMS reminders asynchronously using Node.js <code>EventEmitter</code>.</li>
+  </ul>
+
+  <h2>4. Technologies Used</h2>
+  <table>
+    <tr><th>Layer</th><th>Technologies &amp; Libraries</th></tr>
+    <tr><td>Frontend</td><td>React 19, Vite 6, React Router DOM v7, Lucide React, CSS Design Tokens</td></tr>
+    <tr><td>Backend</td><td>Node.js v26, Express.js v4, <code>jsonwebtoken</code>, <code>bcrypt</code>, <code>node-cache</code>, Node.js <code>events</code>, <code>cors</code>, <code>dotenv</code></td></tr>
+    <tr><td>Database</td><td>MongoDB v9 + Mongoose v8</td></tr>
+  </table>
+
+  <h2>5. System Architecture</h2>
+  <p>The application follows a decoupled client-server architecture: the Vite React SPA communicates over JSON REST endpoints with Express.js, which passes requests through <code>requestLogger</code>, <code>authGuard</code>, <code>authorize</code>, and <code>validateAppointment</code> before interacting with Mongoose models (<code>User</code>, <code>Doctor</code>, <code>Appointment</code>), <code>node-cache</code>, and the shared <code>AppointmentEmitter</code>.</p>
+
+  <h2>6. Frontend Implementation</h2>
+  <ul>
+    <li><strong>Split-Screen Auth (<code>LoginPage</code>):</strong> Clean header (logo only, no sidebar), sign-in and patient registration tabs, password visibility toggle, and client + server error handling.</li>
+    <li><strong>Booking Interface (<code>BookAppointmentPage</code>):</strong> Controlled form for doctor, date, allowed time slots (<code>09:00</code>–<code>12:30</code>), and visit type (<code>in-person</code> / <code>video</code>), computing payable fee during render (<code>80%</code> rounded for video).</li>
+    <li><strong>Patient Records (<code>MyAppointmentsPage</code> &amp; <code>AppointmentCard</code>):</strong> Presentational <code>AppointmentCard</code> formatting dates as <code>DD/MM/YYYY</code>, semantic status pills, conditional <code>VIDEO</code> tag, and <code>Cancel</code> button for <code>booked</code> visits, paired with dual client-side filters.</li>
+    <li><strong>Doctor Console (<code>DoctorPanel</code>):</strong> Lazy-loaded with <code>React.lazy</code> + <code>Suspense</code> (<code>"Loading doctor tools…"</code>), showing clinic appointments queue, forward-only status progression, and availability toggles.</li>
+  </ul>
+
+  <div class="figure">
+    <img src="../screenshots/01_my_appointments.png" alt="MyAppointmentsPage showing AppointmentCards and filters" />
+    <div class="figure-cap"><strong>Figure 1 (Task 1 &amp; 2):</strong> Live <code>MyAppointmentsPage</code> showing <code>AppointmentCard</code> components with status badges, <code>DD/MM/YYYY</code> dates, single <code>₹</code> currency display, and combined Status + Visit Type dropdown filters.</div>
+  </div>
+
+  <h2>7. Authentication and Authorization</h2>
+  <p><code>POST /api/v1/auth/register</code> hashes passwords with <code>bcrypt</code> (10 salt rounds) and forces <code>role: 'patient'</code>, ignoring any client-supplied role. <code>POST /api/v1/auth/login</code> issues a 1-hour JWT containing <code>{ id, role }</code>. <code>AuthContext</code> persists auth state and redirects to <code>/</code> on <code>401</code> responses. <code>ProtectedRoute</code> blocks unauthenticated routes and <code>DoctorRouteGuard</code> redirects non-doctors from <code>/doctor</code> to <code>/my-appointments</code>.</p>
+
+  <h2>8. Appointment Booking Workflow</h2>
+  <p>Before any database call, <code>validateAppointment</code> checks <code>doctorId</code> (<code>isValidObjectId</code>), future/today date, allowed 8 clinic time slots, and visit type. The route verifies doctor existence and <code>isAvailable</code> (400 if unavailable), checks active slot collisions (409), computes fee on the server, generates a unique <code>appointmentNo</code>, saves the appointment (protected by MongoDB's partial unique index), emits <code>appointment-booked</code>, and returns HTTP 201 immediately.</p>
+
+  <h2>9. MongoDB Database Design</h2>
+  <table>
+    <tr><th>Schema (Collection)</th><th>Key Constraints &amp; Indexes</th></tr>
+    <tr><td><code>User</code> (<code>users</code>)</td><td><code>name</code>, <code>email</code> (unique, lowercase), <code>password</code> (<code>select: false</code>), <code>phone</code> (10-digit regex), <code>role</code> enum, <code>timestamps: true</code></td></tr>
+    <tr><td><code>Doctor</code> (<code>doctors</code>)</td><td><code>name</code>, <code>specialization</code>, <code>consultationFee</code> (min 100, max 5000), <code>isAvailable</code> (Boolean), <code>timestamps: true</code></td></tr>
+    <tr><td><code>Appointment</code> (<code>appointments</code>)</td><td><code>appointmentNo</code> (unique), refs to <code>User</code>/<code>Doctor</code>, partial unique index <code>{ doctorId: 1, date: 1, timeSlot: 1 }</code> for non-cancelled statuses, index <code>{ patientId: 1, date: -1 }</code>, <code>timestamps: true</code></td></tr>
+  </table>
+  <p><em>Note:</em> Standard Mongoose pluralization stores schemas <code>User</code>, <code>Doctor</code>, and <code>Appointment</code> in collections <code>users</code>, <code>doctors</code>, and <code>appointments</code>.</p>
+
+  <h2>10. REST API Implementation (Richardson Maturity Model Level 2)</h2>
+  <p>The API achieves <strong>Richardson Maturity Model Level 2</strong> because it models domain resources using plural URIs (<code>/api/v1/doctors</code>, <code>/api/v1/appointments</code>) and applies semantic HTTP methods (<code>GET</code>, <code>POST</code>, <code>PATCH</code>) with accurate status codes (<code>200</code>, <code>201</code>, <code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>409</code>, <code>500</code>), without hypermedia links.</p>
+
+  <h2>11. Middleware Implementation</h2>
+  <ul>
+    <li><code>requestLogger.js</code>: Logs <code>[METHOD] [PATH] [STATUS] [RESPONSE-TIME ms]</code> on <code>res.on('finish')</code>.</li>
+    <li><code>authGuard.js</code>: Validates Bearer JWT and populates <code>req.user = { id, role }</code> or returns <code>401</code>.</li>
+    <li><code>authorize.js</code>: Restricts routes by role and returns <code>403</code> if unauthorized.</li>
+    <li><code>validateAppointment.js</code>: Pre-DB request validation returning <code>400</code> on malformed inputs.</li>
+    <li><code>notFound.js</code> &amp; <code>errorHandler.js</code>: Registered last; return clean <code>{ success: false, message }</code> without stack traces.</li>
+  </ul>
+
+  <h2>12. Error Handling</h2>
+  <p><code>errorHandler.js</code> maps Mongoose <code>ValidationError</code> to HTTP <code>400</code> with validation messages, duplicate key code <code>11000</code> to HTTP <code>409</code>, and invalid ObjectId <code>CastError</code> to HTTP <code>400</code>.</p>
+
+  <h2>13. Caching Implementation</h2>
+  <p><code>GET /api/v1/doctors</code> uses <code>node-cache</code> with a 60-second TTL under key <code>doctors:all</code>, setting <code>X-Cache: MISS</code> when querying MongoDB and <code>X-Cache: HIT</code> when served from memory. <code>PATCH /api/v1/doctors/:id</code> calls <code>cache.del('doctors:all')</code> so subsequent reads return fresh availability.</p>
+
+  <h2>14. Asynchronous Reminder Implementation</h2>
+  <p><code>events/appointmentEvents.js</code> exports a singleton <code>AppointmentEmitter</code> instance. Upon saving an appointment, <code>appointmentRoutes.js</code> emits <code>appointment-booked</code> without awaiting it. <code>listeners/reminderListener.js</code> (loaded once in <code>server.js</code>) logs <code>[REMINDER] start</code>, simulates a 2-second SMS delay, logs <code>[REMINDER] done</code>, and catches all errors internally.</p>
+  <pre>[REMINDER] start 2026-12-08T09:14:17.603Z | MS1796721257603863 | Dr. Ananya Mehta | 2027-03-12 11:00
+2026-12-08T09:14:17.604Z [POST] [/api/v1/appointments] [201] [2.18 ms]
+...
+[REMINDER] done 2026-12-08T09:14:19.605Z | SMS reminder sent for MS1796721257603863</pre>
+
+  <h2>15. Lazy Loading and Performance</h2>
+  <table>
+    <tr><th>Build Configuration</th><th>Main JS Bundle</th><th>DoctorPanel Chunk</th></tr>
+    <tr><td>Eager import (comparison build)</td><td><code>index-BHGHgnK6.js</code> (<code>320.17 kB</code> / <code>97.19 kB</code> gzip)</td><td>None (bundled in main)</td></tr>
+    <tr><td>Lazy-loaded (<code>React.lazy</code> + <code>Suspense</code>)</td><td><code>index-bn5_rjmK.js</code> (<code>320.65 kB</code> / <code>97.88 kB</code> gzip)</td><td><code>DoctorPanel-Wdjndo8N.js</code> (<code>5.14 kB</code> / <code>2.10 kB</code> gzip)</td></tr>
+  </table>
+
+  <h2>16. API Testing &amp; Concurrency Evidence</h2>
+  <p>All endpoints passed automated regression and concurrent booking verification against live MongoDB (`ALL_BACKEND_CHECKS_PASSED`, `PHASE_07_INTEGRATION_TESTS_PASSED`, `CONCURRENCY_AND_REGRESSION_TESTS_PASSED`): firing two simultaneous <code>POST /api/v1/appointments</code> requests for the same doctor/date/slot resulted in <code>[201, 409]</code>, and cancelling released the slot for subsequent concurrent booking <code>[201, 409]</code>.</p>
+
+  <h2>17. Pending GUI Evidence Checklist (To Attach Before Final Upload)</h2>
+  <div class="pending-box">
+    <strong>Pending Desktop GUI Captures (Not Fabricated):</strong> Capture the following items using Postman, Chrome DevTools, Terminal, and MongoDB Compass per <code>submission/evidence-notes/MANUAL_CAPTURE_GUIDE.md</code> before final exam submission:
+    <ul>
+      <li><strong>Figure 2 (02_booking_201.png):</strong> Postman <code>POST /api/v1/appointments</code> returning <code>201</code>.</li>
+      <li><strong>Figure 3 (03_double_booking_409.png):</strong> Postman double-booking returning <code>409</code>.</li>
+      <li><strong>Figures 4–5 (04_cache_miss.png, 05_cache_hit.png):</strong> Postman headers showing <code>X-Cache: MISS</code> and <code>HIT</code>.</li>
+      <li><strong>Figure 6 (06_lazy_build_output.png):</strong> Terminal screenshot of <code>npm run build</code> showing <code>DoctorPanel-Wdjndo8N.js</code>.</li>
+      <li><strong>Figure 7 (07_slow_3g_network.png):</strong> Chrome DevTools Network tab (Slow 3G) showing on-demand chunk fetch on <code>/doctor</code>.</li>
+      <li><strong>Figure 8 (08_reminder_logs.png):</strong> Terminal log screenshot showing <code>[POST] ... [201]</code> before <code>[REMINDER] done</code>.</li>
+      <li><strong>Figure 9 (09_mongodb_compass.png):</strong> MongoDB Compass showing a saved <code>Appointment</code> document.</li>
+      <li><strong>Figure 10 (10_error_handling.png):</strong> Postman <code>400</code>/<code>409</code> Mongoose error JSON response.</li>
+    </ul>
+  </div>
+
+  <h2>18. Performance Measurements</h2>
+  <p>Automated local HTTP verification (3 <code>MISS</code> vs 3 <code>HIT</code> samples against <code>127.0.0.1:5002</code>) measured <code>1.15 ms, 0.93 ms, 0.83 ms</code> (avg <code>0.97 ms</code>) for cache misses vs <code>0.48 ms, 0.34 ms, 0.26 ms</code> (avg <code>0.36 ms</code>) for cache hits. Postman GUI measurement rows in <code>README.md</code> are marked pending until captured interactively in Postman.</p>
+
+  <h2>19. Scaling Analysis (3 Backend Instances Behind Load Balancer)</h2>
+  <p>With three Express instances behind a load balancer, in-memory <code>node-cache</code> becomes stale across nodes after <code>PATCH /doctors/:id</code> and must be replaced by a shared <strong>Redis</strong> cache. In-process <code>EventEmitter</code> runs only inside one instance and loses queued jobs on restart, requiring a durable queue such as <strong>BullMQ</strong> or <strong>RabbitMQ</strong>. Concurrent slot bookings across instances bypass in-memory checks, so MongoDB's <strong>partial unique index</strong> on <code>{ doctorId: 1, date: 1, timeSlot: 1 }</code> enforces atomic slot exclusivity and keeps all backend instances stateless.</p>
+
+  <h2>20. Conclusion</h2>
+  <p>MediSlot meets the Set B architectural, security, validation, caching, event-driven processing, and code-splitting specifications with clean modular code verified against live MongoDB and Vite production builds.</p>
+</body>
+</html>

@@ -1,0 +1,25 @@
+MediSlot Production Build Output (npm run build)
+==================================================
+
+1) Final Lazy-Loaded Build (React.lazy + Suspense on DoctorPanel):
+> medislot-frontend@1.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+✓ 1626 modules transformed.
+dist/index.html                        0.70 kB │ gzip:  0.40 kB
+dist/assets/index-B776h87Y.css        19.83 kB │ gzip:  4.04 kB
+dist/assets/DoctorPanel-Wdjndo8N.js    5.14 kB │ gzip:  2.10 kB
+dist/assets/index-bn5_rjmK.js        320.65 kB │ gzip: 97.88 kB
+✓ built in 743ms
+
+2) Comparison Build (Eager import of DoctorPanel on identical codebase):
+> medislot-frontend@1.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+✓ 1625 modules transformed.
+dist/index.html                   0.70 kB │ gzip:  0.40 kB
+dist/assets/index-DRgKWm6S.css   17.04 kB │ gzip:  3.63 kB
+dist/assets/index-BHGHgnK6.js   320.17 kB │ gzip: 97.19 kB
+✓ built in 739ms
