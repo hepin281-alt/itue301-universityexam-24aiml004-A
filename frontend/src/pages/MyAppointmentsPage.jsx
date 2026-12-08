@@ -1,44 +1,72 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, CalendarPlus, Filter, RefreshCw } from 'lucide-react';
 import { Badge, Button, Card, LoadingSpinner } from '../components/ui';
 import AppointmentCard from '../components/clinic/AppointmentCard';
+import { useAuth } from '../context/AuthContext';
+import {
+  cancelAppointmentApi,
+  fetchMyAppointmentsApi,
+} from '../services/apiClient';
 import {
   ALLOWED_STATUSES,
-  cancelMockAppointment,
-  fetchMockMyAppointments,
   filterAppointments,
-} from '../services/mockClinicService';
+} from '../utils/clinicHelpers';
 
 export function MyAppointmentsPage() {
   const navigate = useNavigate();
+  const { token, logout } = useAuth();
+
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const [statusFilter, setStatusFilter] = useState('All');
   const [visitTypeFilter, setVisitTypeFilter] = useState('All');
 
-  async function loadAppointments() {
+  const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError('');
+    setActionError('');
     try {
-      const data = await fetchMockMyAppointments();
-      setAppointments(data);
-    } catch {
+      const res = await fetchMyAppointmentsApi(token);
+      setAppointments(res.appointments || []);
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
       setError('Unable to load your appointments. Please try again.');
     } finally {
       setLoading(false);
     }
-  }
+  }, [token, logout, navigate]);
 
   useEffect(() => {
     loadAppointments();
-  }, []);
+  }, [loadAppointments]);
 
-  function handleCancel(appointmentNo) {
-    const updatedList = cancelMockAppointment(appointmentNo);
-    setAppointments(updatedList);
+  async function handleCancel(appointmentNo) {
+    const target = appointments.find((a) => a.appointmentNo === appointmentNo);
+    if (!target) return;
+
+    setActionError('');
+    try {
+      const res = await cancelAppointmentApi(target._id, token);
+      const updated = res.appointment;
+      setAppointments((prev) =>
+        prev.map((item) => (item._id === updated._id ? updated : item))
+      );
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+      setActionError(err.message || 'Unable to cancel appointment.');
+    }
   }
 
   const filteredAppointments = filterAppointments(
@@ -125,6 +153,13 @@ export function MyAppointmentsPage() {
           </div>
         </div>
       </Card>
+
+      {actionError && (
+        <div className="alert-banner error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <span>{actionError}</span>
+        </div>
+      )}
 
       {loading && (
         <Card>

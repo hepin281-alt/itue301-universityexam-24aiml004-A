@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -9,7 +9,13 @@ function readStoredAuth() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.role) return parsed;
+    if (parsed && parsed.token && parsed.user) {
+      return {
+        user: parsed.user,
+        token: parsed.token,
+        role: parsed.user.role || parsed.role || null,
+      };
+    }
   } catch {
     // Ignore storage read errors
   }
@@ -17,21 +23,15 @@ function readStoredAuth() {
 }
 
 export function AuthProvider({ children }) {
-  const [authState, setAuthState] = useState(() => {
-    const stored = readStoredAuth();
-    if (stored) return stored;
-    return {
-      user: { name: 'Aarav Joshi', email: 'patient@medislot.com', role: 'patient' },
-      token: 'preview-patient-token',
-      role: 'patient',
-    };
-  });
+  const [authState, setAuthState] = useState(
+    () => readStoredAuth() || { user: null, token: null, role: null }
+  );
 
-  function login({ user, token }) {
+  const login = useCallback(({ user, token }) => {
     const next = {
       user,
       token,
-      role: user?.role || 'patient',
+      role: user?.role || null,
     };
     setAuthState(next);
     try {
@@ -39,9 +39,9 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore storage write errors
     }
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     const empty = { user: null, token: null, role: null };
     setAuthState(empty);
     try {
@@ -49,18 +49,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore storage remove errors
     }
-  }
-
-  function switchPreviewRole(nextRole) {
-    const nextUser =
-      nextRole === 'doctor'
-        ? { name: 'Dr. Ananya Mehta', email: 'doctor@medislot.com', role: 'doctor' }
-        : { name: 'Aarav Joshi', email: 'patient@medislot.com', role: 'patient' };
-    login({
-      user: nextUser,
-      token: `preview-${nextRole}-token`,
-    });
-  }
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -69,9 +58,8 @@ export function AuthProvider({ children }) {
       role: authState.role,
       login,
       logout,
-      switchPreviewRole,
     }),
-    [authState]
+    [authState, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

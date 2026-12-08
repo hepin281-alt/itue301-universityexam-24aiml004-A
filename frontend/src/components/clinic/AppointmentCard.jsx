@@ -2,7 +2,7 @@ import React from 'react';
 import { Calendar, Clock, Video, UserRound, IndianRupee } from 'lucide-react';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
-import { formatDateDDMMYYYY } from '../../services/mockClinicService';
+import { formatDateDDMMYYYY } from '../../utils/clinicHelpers';
 
 const STATUS_BADGE_MAP = {
   booked: 'blue',

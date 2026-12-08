@@ -6,22 +6,29 @@ import {
   ClipboardList,
   Stethoscope,
   ShieldCheck,
+  LogIn,
 } from 'lucide-react';
 import Badge from '../ui/Badge';
 import { useAuth } from '../../context/AuthContext';
 
 export function Sidebar({ isOpen, onClose }) {
   const { pathname } = useLocation();
-  const { role } = useAuth();
+  const { token, role } = useAuth();
 
-  const sidebarItems = [
-    { to: '/', label: 'Patient Dashboard', icon: LayoutDashboard },
-    { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
-    { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
-    ...(role === 'doctor'
-      ? [{ to: '/doctor', label: 'Doctor Console', icon: Stethoscope }]
-      : []),
-  ];
+  const sidebarItems = token
+    ? [
+        ...(role === 'patient'
+          ? [
+              { to: '/dashboard', label: 'Patient Dashboard', icon: LayoutDashboard },
+              { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
+              { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
+            ]
+          : []),
+        ...(role === 'doctor'
+          ? [{ to: '/doctor', label: 'Doctor Console', icon: Stethoscope }]
+          : []),
+      ]
+    : [{ to: '/', label: 'Sign In / Register', icon: LogIn }];
 
   return (
     <>
@@ -67,7 +74,9 @@ export function Sidebar({ isOpen, onClose }) {
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginBottom: '10px' }}>
             Book verified specialist slots with instant fee preview and clash protection.
           </p>
-          <Badge variant="purple">Role: {role || 'patient'}</Badge>
+          <Badge variant="purple">
+            {token ? `Role: ${role}` : 'Sign in required'}
+          </Badge>
         </div>
       </aside>
     </>

@@ -80,6 +80,24 @@ router.post(
   })
 );
 
+// GET /api/v1/appointments (Doctor/Admin queue)
+router.get(
+  '/',
+  authGuard,
+  authorize('doctor', 'admin'),
+  asyncHandler(async (req, res) => {
+    const appointments = await Appointment.find()
+      .sort({ date: -1, timeSlot: 1, createdAt: -1 })
+      .populate('patientId', 'name email phone')
+      .populate('doctorId', 'name specialization');
+
+    return res.status(200).json({
+      success: true,
+      appointments,
+    });
+  })
+);
+
 // GET /api/v1/appointments/my
 router.get(
   '/my',

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowRight,
   Clock,
   Phone,
@@ -8,14 +10,14 @@ import {
   Video,
 } from 'lucide-react';
 import { Badge, Button, Card, LoadingSpinner } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import {
-  NEXT_STATUS_MAP,
-  advanceMockAppointmentStatus,
-  fetchMockDoctorQueue,
-  formatDateDDMMYYYY,
-  getMockDoctors,
-  toggleMockDoctorAvailability,
-} from '../services/mockClinicService';
+  advanceAppointmentStatusApi,
+  fetchDoctorAppointmentsApi,
+  fetchDoctors,
+  toggleDoctorAvailabilityApi,
+} from '../services/apiClient';
+import { formatDateDDMMYYYY, NEXT_STATUS_MAP } from '../utils/clinicHelpers';
 
 const STATUS_BADGE_MAP = {
   booked: 'blue',
@@ -26,54 +28,104 @@ const STATUS_BADGE_MAP = {
 };
 
 export function DoctorPanel() {
+  const navigate = useNavigate();
+  const { token, logout } = useAuth();
+
   const [queue, setQueue] = useState([]);
-  const [doctors, setDoctors] = useState(() => getMockDoctors());
+  const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
     let active = true;
-    async function loadQueue() {
+
+    async function loadDoctorData() {
       setLoading(true);
+      setErrorMessage('');
       try {
-        const list = await fetchMockDoctorQueue();
-        if (active) {
-          setQueue(list);
+        const [apptsRes, docsRes] = await Promise.all([
+          fetchDoctorAppointmentsApi(token),
+          fetchDoctors(),
+        ]);
+        if (!active) return;
+        setQueue(apptsRes.appointments || []);
+        setDoctors(docsRes.doctors || []);
+      } catch (err) {
+        if (!active) return;
+        if (err.status === 401) {
+          logout();
+          navigate('/');
+          return;
         }
+        setErrorMessage(err.message || 'Unable to load doctor console data.');
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
-    loadQueue();
+
+    loadDoctorData();
     return () => {
       active = false;
     };
-  }, []);
+  }, [token, logout, navigate]);
 
-  function handleAdvanceStatus(appointmentNo) {
+  async function handleAdvanceStatus(appointment) {
+    const nextStatus = NEXT_STATUS_MAP[appointment.status];
+    if (!nextStatus) return;
+
+    setErrorMessage('');
+    setStatusMessage('');
     try {
-      const updated = advanceMockAppointmentStatus(appointmentNo);
+      const res = await advanceAppointmentStatusApi(
+        appointment._id,
+        token,
+        nextStatus
+      );
+      const updated = res.appointment;
       setQueue((prev) =>
-        prev.map((item) =>
-          item.appointmentNo === appointmentNo ? updated : item
-        )
+        prev.map((item) => (item._id === updated._id ? updated : item))
       );
       setStatusMessage(
-        `Updated ${appointmentNo} to '${updated.status}'.`
+        `Updated ${updated.appointmentNo} to '${updated.status}'.`
       );
     } catch (err) {
-      setStatusMessage(err.message);
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+      setErrorMessage(err.message || 'Failed to update appointment status.');
     }
   }
 
-  function handleToggleAvailability(doctorId) {
-    const updatedDoctors = toggleMockDoctorAvailability(doctorId);
-    setDoctors(updatedDoctors);
+  async function handleToggleAvailability(doctor) {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const res = await toggleDoctorAvailabilityApi(
+        doctor._id,
+        token,
+        !doctor.isAvailable
+      );
+      const updatedDoc = res.doctor;
+      setDoctors((prev) =>
+        prev.map((d) => (d._id === updatedDoc._id ? updatedDoc : d))
+      );
+      setStatusMessage(
+        `${updatedDoc.name} is now ${updatedDoc.isAvailable ? 'available' : 'unavailable'} (cache invalidated).`
+      );
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+      setErrorMessage(err.message || 'Failed to update doctor availability.');
+    }
   }
 
-  const todaysQueue = queue.filter((item) => item.status !== 'cancelled');
+  const activeQueue = queue.filter((item) => item.status !== 'cancelled');
 
   return (
     <>
@@ -91,6 +143,13 @@ export function DoctorPanel() {
         </p>
       </section>
 
+      {errorMessage && (
+        <div className="alert-banner error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
       {statusMessage && (
         <div className="alert-banner success" role="status" aria-live="polite">
           <span>{statusMessage}</span>
@@ -98,26 +157,26 @@ export function DoctorPanel() {
       )}
 
       <Card
-        title="Today's Appointments"
+        title="Clinic Appointments Queue"
         subtitle="Patient details and forward-only visit status controls"
       >
         {loading ? (
           <div style={{ padding: '24px 0', display: 'flex', justifyContent: 'center' }}>
             <LoadingSpinner size="lg" label="Loading patient queue..." />
           </div>
-        ) : todaysQueue.length === 0 ? (
+        ) : activeQueue.length === 0 ? (
           <p style={{ color: 'var(--color-text-secondary)' }}>
-            No active appointments in today&apos;s queue.
+            No active appointments in the clinic queue.
           </p>
         ) : (
           <div className="doctor-queue-list">
-            {todaysQueue.map((item) => {
+            {activeQueue.map((item) => {
               const nextStatus = NEXT_STATUS_MAP[item.status];
               return (
                 <article
-                  key={item._id || item.appointmentNo}
+                  key={item._id}
                   className="doctor-queue-row"
-                  aria-label={`Patient ${item.patientName || 'Patient'}`}
+                  aria-label={`Appointment ${item.appointmentNo}`}
                 >
                   <div className="doctor-queue-info">
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
@@ -142,13 +201,13 @@ export function DoctorPanel() {
                       }}
                     >
                       <UserRound size={16} color="var(--color-primary)" aria-hidden="true" />
-                      <span>{item.patientName || 'Patient'}</span>
+                      <span>{item.patientId?.name || 'Patient'}</span>
                     </h3>
 
                     <div className="doctor-queue-meta">
                       <span>
                         <Phone size={14} aria-hidden="true" />
-                        {item.patientPhone || '—'}
+                        {item.patientId?.phone || '—'}
                       </span>
                       <span>
                         <Clock size={14} aria-hidden="true" />
@@ -164,7 +223,7 @@ export function DoctorPanel() {
                         variant="primary"
                         size="sm"
                         icon={<ArrowRight size={14} />}
-                        onClick={() => handleAdvanceStatus(item.appointmentNo)}
+                        onClick={() => handleAdvanceStatus(item)}
                       >
                         Move to {nextStatus}
                       </Button>
@@ -181,7 +240,7 @@ export function DoctorPanel() {
 
       <Card
         title="Clinic Availability"
-        subtitle="Toggle doctor availability status (invalidates doctors cache when connected to backend)"
+        subtitle="Toggle doctor availability (invalidates GET /api/v1/doctors cache)"
       >
         <div className="grid-2">
           {doctors.map((doc) => (
@@ -195,7 +254,7 @@ export function DoctorPanel() {
               <Button
                 variant={doc.isAvailable ? 'secondary' : 'primary'}
                 size="sm"
-                onClick={() => handleToggleAvailability(doc._id)}
+                onClick={() => handleToggleAvailability(doc)}
               >
                 {doc.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
               </Button>
