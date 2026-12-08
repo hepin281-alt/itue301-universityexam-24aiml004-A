@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, CalendarPlus, ClipboardList, Stethoscope, Sparkles } from 'lucide-react';
+import { Menu, X, CalendarPlus, ClipboardList, Stethoscope, LayoutDashboard } from 'lucide-react';
 import MediSlotLogo from '../brand/MediSlotLogo';
 import Badge from '../ui/Badge';
 
 const TOP_NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: Sparkles },
-  { to: '/book', label: 'Book Slot', icon: CalendarPlus },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
   { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
   { to: '/doctor', label: 'Doctor Panel', icon: Stethoscope },
 ];

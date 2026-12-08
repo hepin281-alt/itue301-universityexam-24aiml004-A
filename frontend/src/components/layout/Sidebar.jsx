@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutGrid,
+  LayoutDashboard,
   CalendarPlus,
   ClipboardList,
   Stethoscope,
@@ -10,7 +10,7 @@ import {
 import Badge from '../ui/Badge';
 
 const SIDEBAR_ITEMS = [
-  { to: '/', label: 'Design System', icon: LayoutGrid },
+  { to: '/', label: 'Patient Dashboard', icon: LayoutDashboard },
   { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
   { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
   { to: '/doctor', label: 'Doctor Console', icon: Stethoscope },
@@ -58,10 +58,10 @@ export function Sidebar({ isOpen, onClose }) {
         <div className="sidebar-footer-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
             <ShieldCheck size={18} color="#2563EB" aria-hidden="true" />
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600 }}>Phase 01 Foundation</span>
+            <span style={{ fontSize: '0.8125rem', fontWeight: 600 }}>MediSlot Clinic</span>
           </div>
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginBottom: '10px' }}>
-            Healthcare UI tokens, layout shell, and accessible primitives ready.
+            Book verified specialist slots with instant fee preview and clash protection.
           </p>
           <Badge variant="purple">Multi-Speciality</Badge>
         </div>
