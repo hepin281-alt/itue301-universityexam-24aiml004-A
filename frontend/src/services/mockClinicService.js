@@ -11,6 +11,20 @@ export const ALLOWED_TIME_SLOTS = [
 
 export const ALLOWED_VISIT_TYPES = ['in-person', 'video'];
 
+export const ALLOWED_STATUSES = [
+  'booked',
+  'checked-in',
+  'in-consultation',
+  'completed',
+  'cancelled',
+];
+
+export const NEXT_STATUS_MAP = {
+  booked: 'checked-in',
+  'checked-in': 'in-consultation',
+  'in-consultation': 'completed',
+};
+
 export const INITIAL_DOCTORS = [
   {
     _id: 'doc-ananya',
@@ -55,12 +69,14 @@ export const INITIAL_APPOINTMENTS = [
   {
     _id: 'appt-101',
     appointmentNo: 'MS17967101',
+    patientName: 'Aarav Joshi',
+    patientPhone: '9123456780',
     doctorId: {
       _id: 'doc-ananya',
       name: 'Dr. Ananya Mehta',
       specialization: 'Cardiology',
     },
-    date: getRelativeIsoDate(2),
+    date: getRelativeIsoDate(0),
     timeSlot: '10:00',
     visitType: 'video',
     fee: 640,
@@ -69,6 +85,8 @@ export const INITIAL_APPOINTMENTS = [
   {
     _id: 'appt-102',
     appointmentNo: 'MS17967088',
+    patientName: 'Priya Sharma',
+    patientPhone: '9898989898',
     doctorId: {
       _id: 'doc-rohan',
       name: 'Dr. Rohan Patel',
@@ -81,8 +99,26 @@ export const INITIAL_APPOINTMENTS = [
     status: 'checked-in',
   },
   {
+    _id: 'appt-104',
+    appointmentNo: 'MS17967050',
+    patientName: 'Devansh Trivedi',
+    patientPhone: '9876501234',
+    doctorId: {
+      _id: 'doc-ananya',
+      name: 'Dr. Ananya Mehta',
+      specialization: 'Cardiology',
+    },
+    date: getRelativeIsoDate(0),
+    timeSlot: '09:00',
+    visitType: 'in-person',
+    fee: 800,
+    status: 'in-consultation',
+  },
+  {
     _id: 'appt-103',
     appointmentNo: 'MS17966942',
+    patientName: 'Aarav Joshi',
+    patientPhone: '9123456780',
     doctorId: {
       _id: 'doc-vikram',
       name: 'Dr. Vikram Desai',
@@ -93,6 +129,22 @@ export const INITIAL_APPOINTMENTS = [
     visitType: 'in-person',
     fee: 400,
     status: 'completed',
+  },
+  {
+    _id: 'appt-105',
+    appointmentNo: 'MS17966810',
+    patientName: 'Aarav Joshi',
+    patientPhone: '9123456780',
+    doctorId: {
+      _id: 'doc-rohan',
+      name: 'Dr. Rohan Patel',
+      specialization: 'Dermatology',
+    },
+    date: getRelativeIsoDate(-7),
+    timeSlot: '12:00',
+    visitType: 'video',
+    fee: 400,
+    status: 'cancelled',
   },
 ];
 
@@ -117,10 +169,7 @@ export const INITIAL_ACTIVITY = [
   },
 ];
 
-/**
- * Temporary frontend-only data store for Phase 03 before backend API integration.
- * Kept isolated from production API client logic.
- */
+let doctorsStore = [...INITIAL_DOCTORS];
 let appointmentsStore = [...INITIAL_APPOINTMENTS];
 let activityStore = [...INITIAL_ACTIVITY];
 
@@ -143,7 +192,7 @@ export function formatDateDDMMYYYY(dateValue) {
 }
 
 export function getMockDoctors() {
-  return [...INITIAL_DOCTORS];
+  return [...doctorsStore];
 }
 
 export function getMockAppointments() {
@@ -154,8 +203,29 @@ export function getMockRecentActivity() {
   return [...activityStore];
 }
 
+export function filterAppointments(appointments, statusFilter = 'All', visitTypeFilter = 'All') {
+  return appointments.filter(
+    (appt) =>
+      (statusFilter === 'All' || appt.status === statusFilter) &&
+      (visitTypeFilter === 'All' || appt.visitType === visitTypeFilter)
+  );
+}
+
+export async function fetchMockMyAppointments({ simulateError = false, delayMs = 220 } = {}) {
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  if (simulateError) {
+    throw new Error('Unable to load your appointments. Please try again.');
+  }
+  return [...appointmentsStore];
+}
+
+export async function fetchMockDoctorQueue({ delayMs = 180 } = {}) {
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  return [...appointmentsStore];
+}
+
 export function createMockAppointment({ doctorId, date, timeSlot, visitType }) {
-  const doctor = INITIAL_DOCTORS.find((doc) => doc._id === doctorId);
+  const doctor = doctorsStore.find((doc) => doc._id === doctorId);
   if (!doctor || !doctor.isAvailable) {
     throw new Error('Selected doctor is unavailable for booking.');
   }
@@ -178,6 +248,8 @@ export function createMockAppointment({ doctorId, date, timeSlot, visitType }) {
   const newAppointment = {
     _id: `appt-${Date.now()}`,
     appointmentNo,
+    patientName: 'Aarav Joshi',
+    patientPhone: '9123456780',
     doctorId: {
       _id: doctor._id,
       name: doctor.name,
@@ -220,4 +292,29 @@ export function cancelMockAppointment(appointmentNo) {
     ...activityStore,
   ];
   return [...appointmentsStore];
+}
+
+export function advanceMockAppointmentStatus(appointmentNo) {
+  let updatedItem = null;
+  appointmentsStore = appointmentsStore.map((appt) => {
+    if (appt.appointmentNo !== appointmentNo) return appt;
+    const nextStatus = NEXT_STATUS_MAP[appt.status];
+    if (!nextStatus) {
+      throw new Error(`Cannot advance appointment from status '${appt.status}'.`);
+    }
+    updatedItem = { ...appt, status: nextStatus };
+    return updatedItem;
+  });
+
+  if (!updatedItem) {
+    throw new Error('Appointment not found.');
+  }
+  return updatedItem;
+}
+
+export function toggleMockDoctorAvailability(doctorId) {
+  doctorsStore = doctorsStore.map((doc) =>
+    doc._id === doctorId ? { ...doc, isAvailable: !doc.isAvailable } : doc
+  );
+  return [...doctorsStore];
 }

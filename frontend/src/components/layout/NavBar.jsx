@@ -3,16 +3,21 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, CalendarPlus, ClipboardList, Stethoscope, LayoutDashboard } from 'lucide-react';
 import MediSlotLogo from '../brand/MediSlotLogo';
 import Badge from '../ui/Badge';
-
-const TOP_NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
-  { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
-  { to: '/doctor', label: 'Doctor Panel', icon: Stethoscope },
-];
+import Button from '../ui/Button';
+import { useAuth } from '../../context/AuthContext';
 
 export function NavBar({ sidebarOpen, onToggleSidebar }) {
   const { pathname } = useLocation();
+  const { role, switchPreviewRole } = useAuth();
+
+  const navItems = [
+    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
+    { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
+    ...(role === 'doctor'
+      ? [{ to: '/doctor', label: 'Doctor Panel', icon: Stethoscope }]
+      : []),
+  ];
 
   return (
     <header className="site-header">
@@ -36,7 +41,7 @@ export function NavBar({ sidebarOpen, onToggleSidebar }) {
 
         <nav aria-label="Primary">
           <ul className="navbar-links">
-            {TOP_NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+            {navItems.map(({ to, label, icon: Icon }) => {
               const isCurrent = pathname === to;
               return (
                 <li key={to}>
@@ -55,7 +60,16 @@ export function NavBar({ sidebarOpen, onToggleSidebar }) {
         </nav>
 
         <div className="navbar-actions">
-          <Badge variant="teal">Clinic Online</Badge>
+          <Badge variant={role === 'doctor' ? 'purple' : 'teal'}>
+            Role: {role || 'guest'}
+          </Badge>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => switchPreviewRole(role === 'doctor' ? 'patient' : 'doctor')}
+          >
+            Switch to {role === 'doctor' ? 'Patient' : 'Doctor'}
+          </Button>
         </div>
       </div>
     </header>

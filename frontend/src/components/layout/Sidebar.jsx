@@ -8,16 +8,20 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Badge from '../ui/Badge';
-
-const SIDEBAR_ITEMS = [
-  { to: '/', label: 'Patient Dashboard', icon: LayoutDashboard },
-  { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
-  { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
-  { to: '/doctor', label: 'Doctor Console', icon: Stethoscope },
-];
+import { useAuth } from '../../context/AuthContext';
 
 export function Sidebar({ isOpen, onClose }) {
   const { pathname } = useLocation();
+  const { role } = useAuth();
+
+  const sidebarItems = [
+    { to: '/', label: 'Patient Dashboard', icon: LayoutDashboard },
+    { to: '/book', label: 'Book Appointment', icon: CalendarPlus },
+    { to: '/my-appointments', label: 'My Appointments', icon: ClipboardList },
+    ...(role === 'doctor'
+      ? [{ to: '/doctor', label: 'Doctor Console', icon: Stethoscope }]
+      : []),
+  ];
 
   return (
     <>
@@ -35,7 +39,7 @@ export function Sidebar({ isOpen, onClose }) {
           <p className="sidebar-section-label">MediSlot Workspace</p>
           <nav aria-label="Sidebar">
             <ul className="sidebar-nav-list">
-              {SIDEBAR_ITEMS.map(({ to, label, icon: Icon }) => {
+              {sidebarItems.map(({ to, label, icon: Icon }) => {
                 const isCurrent = pathname === to;
                 return (
                   <li key={to}>
@@ -63,7 +67,7 @@ export function Sidebar({ isOpen, onClose }) {
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginBottom: '10px' }}>
             Book verified specialist slots with instant fee preview and clash protection.
           </p>
-          <Badge variant="purple">Multi-Speciality</Badge>
+          <Badge variant="purple">Role: {role || 'patient'}</Badge>
         </div>
       </aside>
     </>

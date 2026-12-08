@@ -962,3 +962,66 @@ textarea {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
+
+
+/* Phase 04: Doctor Panel Queue & Availability */
+.doctor-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.doctor-queue-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.doctor-queue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.doctor-queue-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.doctor-queue-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.availability-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+@media (min-width: 768px) {
+  .doctor-queue-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .doctor-queue-actions {
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+}
