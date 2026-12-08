@@ -98,6 +98,13 @@ export function toggleDoctorAvailabilityApi(doctorId, token, isAvailable) {
   });
 }
 
+export function deleteDoctorApi(doctorId, token) {
+  return apiRequest(`/doctors/${doctorId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function bookAppointmentApi({ doctorId, date, timeSlot, visitType }, token) {
   return apiRequest('/appointments', {
     method: 'POST',

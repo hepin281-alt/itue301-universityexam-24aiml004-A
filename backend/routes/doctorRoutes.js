@@ -1,5 +1,6 @@
 const express = require('express');
 const Doctor = require('../models/Doctor');
+const Appointment = require('../models/Appointment');
 const cache = require('../config/cache');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
@@ -90,6 +91,44 @@ router.patch(
     return res.status(200).json({
       success: true,
       doctor,
+    });
+  })
+);
+
+// DELETE /api/v1/doctors/:id (Admin only)
+router.delete(
+  '/:id',
+  authGuard,
+  authorize('admin'),
+  asyncHandler(async (req, res) => {
+    const doctor = await Doctor.findById(req.params.id);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found',
+      });
+    }
+
+    const hasActiveAppointments = await Appointment.exists({
+      doctorId: doctor._id,
+      status: { $in: ['booked', 'checked-in', 'in-consultation'] },
+    });
+
+    if (hasActiveAppointments) {
+      return res.status(409).json({
+        success: false,
+        message:
+          'Cannot delete doctor with active appointments. Mark the doctor unavailable instead.',
+      });
+    }
+
+    await doctor.deleteOne();
+    cache.del(DOCTORS_CACHE_KEY);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Doctor deleted successfully',
+      id: doctor._id,
     });
   })
 );

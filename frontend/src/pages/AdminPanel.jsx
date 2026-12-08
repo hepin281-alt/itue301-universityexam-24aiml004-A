@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   Stethoscope,
+  Trash2,
   UserRound,
   Users,
   Video,
@@ -21,6 +22,7 @@ import { Badge, Button, Card, Input } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import {
   createDoctorApi,
+  deleteDoctorApi,
   fetchAdminUsersApi,
   fetchDoctorAppointmentsApi,
   fetchDoctors,
@@ -90,6 +92,8 @@ export function AdminPanel() {
   const [docSearch, setDocSearch] = useState('');
   const [docAvailFilter, setDocAvailFilter] = useState('All');
   const [togglingDocId, setTogglingDocId] = useState(null);
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState(null);
+  const [deletingDocId, setDeletingDocId] = useState(null);
   const [docName, setDocName] = useState('');
   const [specialization, setSpecialization] = useState('');
   const [consultationFee, setConsultationFee] = useState('500');
@@ -228,6 +232,30 @@ export function AdminPanel() {
       setActionError(err.message || 'Failed to update doctor availability.');
     } finally {
       setTogglingDocId(null);
+    }
+  }
+
+  async function handleDeleteDoctor(doctor) {
+    if (deletingDocId) return;
+    setActionError('');
+    setToastMessage('');
+    setDeletingDocId(doctor._id);
+
+    try {
+      await deleteDoctorApi(doctor._id, token);
+      setDoctors((prev) => prev.filter((d) => d._id !== doctor._id));
+      setConfirmDeleteDocId(null);
+      setToastMessage(`Deleted ${doctor.name} from clinic directory.`);
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+      setActionError(err.message || 'Failed to delete doctor.');
+      setConfirmDeleteDocId(null);
+    } finally {
+      setDeletingDocId(null);
     }
   }
 
@@ -724,11 +752,43 @@ export function AdminPanel() {
                         size="sm"
                         loading={togglingDocId === doc._id}
                         loadingText="Saving..."
-                        disabled={Boolean(togglingDocId)}
+                        disabled={Boolean(togglingDocId || deletingDocId)}
                         onClick={() => handleToggleAvailability(doc)}
                       >
                         {doc.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
                       </Button>
+                      {confirmDeleteDocId === doc._id ? (
+                        <>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            loading={deletingDocId === doc._id}
+                            loadingText="Deleting..."
+                            disabled={Boolean(deletingDocId)}
+                            onClick={() => handleDeleteDoctor(doc)}
+                          >
+                            Confirm Delete
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={Boolean(deletingDocId)}
+                            onClick={() => setConfirmDeleteDocId(null)}
+                          >
+                            Cancel
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          icon={<Trash2 size={14} />}
+                          disabled={Boolean(togglingDocId || deletingDocId)}
+                          onClick={() => setConfirmDeleteDocId(doc._id)}
+                        >
+                          Delete
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
